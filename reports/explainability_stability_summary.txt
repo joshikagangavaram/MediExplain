@@ -1,0 +1,75 @@
+MediExplain - Stage 7.3: SHAP Explainability Stability Analysis
+=================================================================
+Dataset: data/heart_disease.csv
+Primary model configuration: existing saved Logistic Regression bundle (baseline parameters cloned for analysis fits).
+The saved model bundle and its fitted preprocessor were loaded for inspection only; neither was modified or used as a fold-fitted transformer.
+Saved model parameters reused: {'C': 1.0, 'class_weight': None, 'dual': False, 'fit_intercept': True, 'intercept_scaling': 1, 'l1_ratio': 0.0, 'max_iter': 1000, 'n_jobs': None, 'penalty': 'deprecated', 'random_state': 42, 'solver': 'lbfgs', 'tol': 0.0001, 'verbose': 0, 'warm_start': False}.
+
+Method:
+  Recreated the existing stratified 80:20 split (random_state=42); only its 242-row training partition entered the analysis.
+  Applied RepeatedStratifiedKFold with 5 folds x 5 repetitions (25 fold-specific model fits), shuffle/randomization controlled by random_state=42.
+  For every fold, cloned the saved Logistic Regression estimator configuration and built a new Pipeline with build_preprocessor(). The numerical imputer/scaler and categorical imputer/encoder were fitted only on that fold's fit rows.
+  SHAP importance was calculated for class 1 on each fold's held-out rows within the 242-row training partition. Across each repetition, the five out-of-fold sets cover all 242 training rows exactly once.
+  Each fold's own transformed fit subset was used as the SHAP independent background; no original 61-row test feature, label, or model output was used in any fit or SHAP calculation.
+  Mean absolute SHAP values are on the Logistic Regression class-1 log-odds scale. Fold-level values were accumulated across the five held-out folds to create one feature-importance ranking per repetition.
+
+One-hot feature handling:
+  Transformed categorical indicator columns are reported individually, using the same readable labels as Stage 6; related dummy columns are not grouped. If a category is absent from a fold's training data, its encoded column is absent for that fold and contributes zero to that fold's aggregate. This keeps the comparison aligned by feature name without fitting a global encoder.
+
+Mean absolute SHAP importance across five repetitions (top features):
+  Major vessels on fluoroscopy: 0 vessels: mean=0.68360, SD=0.00744, mean rank=1.00, top-five in 5/5 repetitions
+  Chest pain type: Asymptomatic: mean=0.51367, SD=0.01205, mean rank=2.00, top-five in 5/5 repetitions
+  Thal test result: Reversible defect: mean=0.38312, SD=0.00811, mean rank=3.00, top-five in 5/5 repetitions
+  Sex: Female: mean=0.29540, SD=0.00530, mean rank=4.80, top-five in 4/5 repetitions
+  Maximum heart rate: mean=0.29470, SD=0.01061, mean rank=5.20, top-five in 3/5 repetitions
+  Sex: Male: mean=0.29286, SD=0.00442, mean rank=5.60, top-five in 3/5 repetitions
+  Thal test result: Normal: mean=0.28494, SD=0.00313, mean rank=7.00, top-five in 0/5 repetitions
+  Peak exercise ST slope: Flat: mean=0.28269, SD=0.00505, mean rank=7.40, top-five in 0/5 repetitions
+  Resting blood pressure (mm Hg): mean=0.25997, SD=0.00691, mean rank=9.00, top-five in 0/5 repetitions
+  Chest pain type: Non-anginal pain: mean=0.21920, SD=0.00335, mean rank=10.40, top-five in 0/5 repetitions
+
+Pairwise Spearman rank correlation: mean=0.991, SD=0.002, min=0.986, max=0.994 across 10 repetition pairs.
+Pairwise ranking correlations:
+  Repetition 1 vs 2: Spearman rho=0.989; top-5 overlap=4/5 (0.667 Jaccard)
+  Repetition 1 vs 3: Spearman rho=0.994; top-5 overlap=4/5 (0.667 Jaccard)
+  Repetition 1 vs 4: Spearman rho=0.990; top-5 overlap=4/5 (0.667 Jaccard)
+  Repetition 1 vs 5: Spearman rho=0.992; top-5 overlap=4/5 (0.667 Jaccard)
+  Repetition 2 vs 3: Spearman rho=0.986; top-5 overlap=4/5 (0.667 Jaccard)
+  Repetition 2 vs 4: Spearman rho=0.992; top-5 overlap=5/5 (1.000 Jaccard)
+  Repetition 2 vs 5: Spearman rho=0.991; top-5 overlap=4/5 (0.667 Jaccard)
+  Repetition 3 vs 4: Spearman rho=0.989; top-5 overlap=4/5 (0.667 Jaccard)
+  Repetition 3 vs 5: Spearman rho=0.992; top-5 overlap=5/5 (1.000 Jaccard)
+  Repetition 4 vs 5: Spearman rho=0.989; top-5 overlap=4/5 (0.667 Jaccard)
+
+Top-five overlap: mean intersection=4.20/5; mean Jaccard=0.733 across all repetition pairs.
+Top-five features by repetition:
+  Repetition 1: Major vessels on fluoroscopy: 0 vessels; Chest pain type: Asymptomatic; Thal test result: Reversible defect; Maximum heart rate; Sex: Male
+  Repetition 2: Major vessels on fluoroscopy: 0 vessels; Chest pain type: Asymptomatic; Thal test result: Reversible defect; Sex: Female; Sex: Male
+  Repetition 3: Major vessels on fluoroscopy: 0 vessels; Chest pain type: Asymptomatic; Thal test result: Reversible defect; Maximum heart rate; Sex: Female
+  Repetition 4: Major vessels on fluoroscopy: 0 vessels; Chest pain type: Asymptomatic; Thal test result: Reversible defect; Sex: Female; Sex: Male
+  Repetition 5: Major vessels on fluoroscopy: 0 vessels; Chest pain type: Asymptomatic; Thal test result: Reversible defect; Maximum heart rate; Sex: Female
+
+Importance variation is summarized per transformed feature in the results CSV as mean, sample standard deviation, minimum, maximum, and repetition-specific values. The error-bar plot shows mean +/- one sample SD.
+
+Limitations:
+  Stability does not prove that an explanation is correct or that the model is appropriate.
+  SHAP importance depends on the fitted model and the data/background used to explain it.
+  Correlated or related encoded features may share or redistribute attribution; one-hot indicators here are reported separately.
+  These values describe model behavior, not medical causation, diagnosis, or advice.
+  This repeated-CV analysis is internal to one small dataset, not external or clinical validation.
+
+Validation checks:
+  Original 61-row test partition excluded from model fitting and SHAP calculations: PASS (indices checked for separation; only training rows selected).
+  Each fold used its own preprocessing pipeline fitted on 25 fold-specific training subsets: PASS.
+  All 5 folds in each of 5 repetitions cover each training record once as an out-of-fold explanation: PASS.
+  SHAP values explain positive class 1 (additive class-1 margin check; maximum residual 1.78e-15): PASS.
+  Repeated split sequence reproduced with the same random_state=42: PASS.
+  Full importance matrix reproduced by an independent second analysis run (atol=1e-12): PASS.
+  Original dataset, saved model bundles, and all previous reports/figures unchanged: PASS.
+
+Results CSV: reports/explainability_stability_results.csv
+Visualizations:
+  reports/figures/shap_stability_importance_variation.png
+  reports/figures/shap_stability_rank_correlation.png
+  reports/figures/shap_stability_top5_frequency.png
+  reports/figures/shap_stability_top5_overlap.png

@@ -1,0 +1,69 @@
+MediExplain - Stage 7.5: Final Research Evaluation
+========================================================
+Scope: exploratory research evaluation of a small historical UCI Cleveland heart disease dataset.
+Target mapping unchanged: original num=0 -> class 0; num=1,2,3,4 -> class 1. Original num was not an input.
+
+METHOD AND TEST-SEPARATION CHECKS
+Dataset: data/heart_disease.csv; 303 rows x 14 columns.
+Recreated original 80:20 stratified split with random_state=42: 242 training records and 61 reserved test records.
+Nested CV: outer StratifiedKFold(5, shuffle=True, random_state=42); inner StratifiedKFold(5, shuffle=True, random_state=42).
+For every outer fold and candidate, the complete preprocessing+model Pipeline was passed to GridSearchCV. Each inner fit got a cloned, fresh pipeline; outer validation records were used only for that outer-fold score.
+Only the 242 training records entered nested CV or parameter selection. The original 61 test records were held as indices and not selected into feature/target frames until all training-only selection and final fitting finished.
+Nested CV primary metric: class-1 F1. Inner ROC-AUC breaks exact F1 ties. Final model family chosen by mean outer F1, then mean outer ROC-AUC, then mean outer recall.
+Each outer result comes from a model refitted on that outer fold's training rows after inner selection. Final parameter search uses all 242 training rows with the same Stage 7.2 grid, then the selected pipeline is fit once on those 242 rows.
+Final holdout was evaluated once through one predict_proba call after all choices. The baseline values below are read from the earlier report and were not recomputed.
+
+NESTED CROSS-VALIDATION RESULTS (training partition only)
+Metric values are mean ± sample standard deviation across five outer folds. SD describes fold-to-fold variation; it is not a confidence interval.
+Model                  Accuracy       Precision      Recall         F1             ROC-AUC
+Logistic Regression    0.835 ± 0.016  0.849 ± 0.054  0.783 ± 0.040  0.813 ± 0.014  0.905 ± 0.015
+Decision Tree          0.748 ± 0.047  0.759 ± 0.048  0.665 ± 0.148  0.700 ± 0.088  0.797 ± 0.062
+Random Forest          0.806 ± 0.043  0.812 ± 0.055  0.755 ± 0.111  0.778 ± 0.060  0.893 ± 0.038
+
+Parameter grids (same Stage 7.2 candidates):
+  Logistic Regression: {"classifier__C": [0.01, 0.1, 1.0, 10.0], "classifier__class_weight": [null, "balanced"]} (8 combinations)
+  Decision Tree: {"classifier__class_weight": [null, "balanced"], "classifier__max_depth": [null, 3, 5], "classifier__min_samples_leaf": [1, 3, 5]} (18 combinations)
+  Random Forest: {"classifier__max_depth": [null, 5], "classifier__min_samples_leaf": [1, 3], "classifier__n_estimators": [100, 200]} (8 combinations)
+
+Training-only model-family selection: Logistic Regression.
+Selection rule was fixed from the research objective: maximize mean outer-fold F1 to balance positive-case recall and precision; use ROC-AUC, then recall, only as tie-breakers. Accuracy alone did not decide selection.
+Final training-only search chose parameters: {"classifier__C": 1.0, "classifier__class_weight": "balanced"}; its five-fold mean F1=0.8365, ROC-AUC=0.9025 (selection estimates, not final test scores).
+
+FINAL HOLDOUT EVALUATION (61 original test records; evaluated once)
+Selected model: Logistic Regression; threshold=0.50; confusion matrix [[TN, FP], [FN, TP]] = [[27, 6], [2, 26]].
+Accuracy=0.8689; Precision=0.8125; Recall=0.9286; F1=0.8667; ROC-AUC=0.9665.
+Original baseline Logistic Regression (previously recorded): Accuracy=0.8852; Precision=0.8387; Recall=0.9286; F1=0.8814; ROC-AUC=0.9665; confusion=[[28,5],[2,26]].
+Baseline comparison is descriptive: it compares this one final holdout run with the stored original baseline result on the same split. It is not an independent test of model superiority.
+
+WHY NESTED CV AND THE FINAL TEST ARE DIFFERENT
+Nested CV uses only training records. Its inner folds choose parameters and outer folds estimate how that selection process performs on unseen portions of the training partition. The final 61-row holdout is separate and is used once only after model-family and parameter choices are complete. Nested CV is an internal validation estimate; the holdout is one final estimate on this particular split. Neither provides external or clinical validation.
+
+CONSOLIDATED FINDINGS FROM EARLIER STAGES
+EDA: 303 rows x 14 columns; original num counts 0=164, 1=55, 2=36, 3=35, 4=13 (binary 0=164, 1=139). Missing values: ca=4, thal=2; no exact duplicate rows. Cholesterol spans 126-564 mg/dl, with high values flagged for review, not assumed to be errors.
+Preprocessing: 13 inputs, 28 transformed features; numeric age, trestbps, chol, thalach, oldpeak use median imputation and scaling; sex, cp, fbs, restecg, exang, slope, ca, thal use most-frequent imputation and one-hot encoding. Original num is excluded.
+Baseline holdout comparison: Logistic Regression accuracy .885, precision .839, recall .929, F1 .881, ROC-AUC .966; Decision Tree .738/.676/.821/.742/.744; Random Forest .852/.806/.893/.847/.943. Logistic Regression was selected originally using recall first, with F1 and ROC-AUC tie-breakers.
+Baseline five-fold CV means (accuracy/precision/recall/F1/ROC-AUC): Logistic Regression .847/.877/.783/.825/.902; Decision Tree .698/.678/.684/.677/.697; Random Forest .814/.813/.774/.790/.893. These earlier scores are estimates from the prior non-nested CV procedure.
+Stage 7.2 tuning: selected inner-CV F1/AUC were Logistic Regression .8365/.9025 (class_weight balanced), Decision Tree .7591/.8416 (depth 3, leaf 5, balanced), Random Forest .7948/.8972 (100 trees, no depth cap, leaf 1). Nested CV provides a less selection-biased estimate than selecting and scoring on the same CV layer.
+Explainability: prior SHAP summary ranked major-vessel code 0, asymptomatic chest-pain indicator, and reversible thal indicator highly; LIME showed local example-specific supporting/opposing features. Explanations reflect fitted model behavior, not causes.
+Explainability stability: repeated training-only CV mean pairwise Spearman rank correlation .991 (SD .002), mean top-five overlap 4.2/5 (Jaccard .733); top three were stable in those repetitions. Stability does not establish explanation correctness.
+Fairness exploration: UCI encoding is female=0, male=1. Training OOF female group n=77 (18 positive/59 negative): accuracy .909, precision .923, recall .667, FPR .017, F1 .774, positive prediction rate .169. Male n=165 (93 positive/72 negative): .818, .862, .806, .167, .833, .527. Absolute gaps (female vs male): accuracy .091, precision .061, recall .140, FPR .150, F1 .059, positive prediction rate .358. Female positive support was small, so estimates are unstable. These metrics alone do not label a model fair/unfair.
+
+LIMITATIONS AND INTERPRETATION
+This is a small, historical Cleveland dataset with limited features and sample size. Validation consists of internal folds and one holdout test set only; no external cohort or clinical validation was performed.
+Subgroup fairness results are exploratory because group/class counts are small. SHAP and LIME describe model behavior, not medical causation. Correlation and feature attribution do not show cause. Original target values 1-4 are treated as presence only, not as increasing severity.
+The scores are not clinical performance claims. This prototype is not a clinically validated diagnostic system and must not be used for diagnosis or treatment decisions.
+
+VALIDATION
+  242/61 original stratified split and random_state=42: PASS.
+  All nested outer and inner splits restricted to the 242 training records; holdout indices excluded: PASS.
+  Fresh Pipeline preprocessing in every search fit; fold scaler fit-row counts checked: PASS.
+  Five outer folds x three model families; five required metrics for every fold: PASS.
+  Final parameter selection and pipeline fit used training records only: PASS.
+  Final test prediction/evaluation executed once: PASS (single predict_proba call).
+  Saved separate final model and loaded it successfully: PASS (models/final_research_logistic_regression.joblib).
+  Source dataset unchanged (SHA-256): PASS.
+  Existing reports unchanged (34 files): PASS.
+  Existing model bundles unchanged (3 files): PASS.
+  Repeated fixed-seed outer split membership: PASS; model and splitter seeds fixed at 42.
+
+Files: reports/nested_cv_results.csv; reports/final_test_evaluation.csv; reports/final_research_summary.txt; reports/figures/nested_cv_model_performance.png; reports/figures/final_test_confusion_matrix.png; reports/figures/final_test_baseline_comparison.png.

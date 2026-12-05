@@ -1,0 +1,43 @@
+MediExplain - Stage 7.1: 5-fold Stratified Cross-Validation
+===============================================================
+Dataset: data/heart_disease.csv
+Original dataset shape: 303 rows x 14 columns
+Target definition reused unchanged: num == 0 -> 0; original num values 1-4 -> 1.
+Features reused unchanged: 13 input columns; target excluded: num.
+
+Methodology:
+  Recreated the existing stratified 80:20 split with random_state=42.
+  Cross-validation used only the training partition (242 rows).
+  The original 61-record test partition was not passed to cross-validation and remains reserved for final evaluation.
+  StratifiedKFold used n_splits=5, shuffle=True, random_state=42.
+  Each model was evaluated with a Scikit-learn Pipeline containing a fresh build_preprocessor() and that baseline classifier.
+  cross_validate cloned and fit the complete pipeline separately on each fold's training rows. Imputers, scaler, and encoder therefore learned only from that fold's training portion.
+  Positive class for precision, recall, and F1 is 1. ROC-AUC uses model scores.
+  The same baseline model definitions and fixed hyperparameters from src/model_training.py were reused; no hyperparameter tuning was performed.
+
+Fold sizes and class counts:
+  Fold 1: fit=193 rows, validation=49 rows (class 0=26, class 1=23)
+  Fold 2: fit=193 rows, validation=49 rows (class 0=27, class 1=22)
+  Fold 3: fit=194 rows, validation=48 rows (class 0=26, class 1=22)
+  Fold 4: fit=194 rows, validation=48 rows (class 0=26, class 1=22)
+  Fold 5: fit=194 rows, validation=48 rows (class 0=26, class 1=22)
+
+Results (mean +/- sample standard deviation across five folds):
+Logistic Regression    accuracy: 0.847 +/- 0.011  precision: 0.877 +/- 0.061  recall: 0.783 +/- 0.051  f1_score: 0.825 +/- 0.008  roc_auc: 0.902 +/- 0.016
+Decision Tree          accuracy: 0.698 +/- 0.067  precision: 0.678 +/- 0.084  recall: 0.684 +/- 0.058  f1_score: 0.677 +/- 0.047  roc_auc: 0.697 +/- 0.061
+Random Forest          accuracy: 0.814 +/- 0.030  precision: 0.813 +/- 0.029  recall: 0.774 +/- 0.092  f1_score: 0.790 +/- 0.046  roc_auc: 0.893 +/- 0.037
+
+Interpretation: the mean is the average metric across the five validation folds. The standard deviation describes how much the fold scores vary around that average; a larger value suggests less stable performance across these partitions. It is not a confidence interval.
+
+Validation scope: these results are an internal cross-validation estimate on the training portion of this one dataset. They are not external validation, prospective validation, or clinical validation. The original held-out test set has not been evaluated or changed by this stage.
+
+Validation checks:
+  Exactly five StratifiedKFold splits: PASS (5; shuffle=True; random_state=42).
+  All three models have all five requested metrics in all five folds: PASS.
+  Original test records excluded from every CV fit and validation fold: PASS (61 rows reserved).
+  New preprocessing pipeline fit independently inside each fold: PASS (separate fitted preprocessor and fold-sized scaler fit count for every model).
+  Existing model comparison CSV, model-training summary, and saved .joblib bundles unchanged: PASS.
+  Dataset unchanged: PASS.
+
+Results CSV: reports/cross_validation_results.csv
+Summary: reports/cross_validation_summary.txt

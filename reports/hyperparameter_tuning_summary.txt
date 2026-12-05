@@ -1,0 +1,44 @@
+MediExplain - Stage 7.2: Hyperparameter Tuning
+=================================================
+Dataset: data/heart_disease.csv
+Target and feature definition reused unchanged: num=0 maps to class 0; num=1-4 maps to class 1; num excluded from features.
+Training partition only: 242 rows; original test partition: 61 row indices reserved and not passed to search.
+
+Methodology:
+  StratifiedKFold(n_splits=5, shuffle=True, random_state=42).
+  Each candidate is a Scikit-learn Pipeline with a new preprocessing transformer and one existing baseline classifier.
+  GridSearchCV fits/clones the complete pipeline independently within each training fold; preprocessing never sees the validation fold before scoring.
+  Scoring: class-1 F1 is the primary selection metric. ROC-AUC is reported for the F1-selected candidate and breaks exact F1 ties.
+  GridSearchCV refit=False: no extra full-training fit is performed after cross-validation.
+  No original holdout test features, labels, or metrics were passed to GridSearchCV.
+
+Parameter combinations searched:
+  Logistic Regression: C=[0.01, 0.1, 1.0, 10.0]; class_weight=[None, balanced] (8 combinations).
+  Decision Tree: max_depth=[None, 3, 5]; min_samples_leaf=[1, 3, 5]; class_weight=[None, balanced] (18 combinations).
+  Random Forest: n_estimators=[100, 200]; max_depth=[None, 5]; min_samples_leaf=[1, 3] (8 combinations).
+  Total: 34 candidates across the three models; 170 candidate-fold fits.
+  Random seeds in model estimators remain 42 where applicable; all other baseline settings are retained.
+
+Tuned results compared with Stage 7.1 baseline CV (mean +/- sample standard deviation):
+Model | Best parameters (F1 selection) | Tuned CV F1 | Baseline CV F1 | Delta F1 | Tuned ROC-AUC | Baseline ROC-AUC | Delta AUC | F1 change
+-------------------------------------------------------------------------------------------------------------------------------------------------
+Logistic Regression | {"classifier__C": 1.0, "classifier__class_weight": "balanced"} | 0.837 +/- 0.029 | 0.825 +/- 0.008 | +0.012 | 0.902 +/- 0.017 | 0.902 +/- 0.016 | -0.000 | CV F1 increase of at least 0.010; a larger point-estimate change, but not proof of meaningful generalization improvement.
+Decision Tree | {"classifier__class_weight": "balanced", "classifier__max_depth": 3, "classifier__min_samples_leaf": 5} | 0.759 +/- 0.065 | 0.677 +/- 0.047 | +0.082 | 0.842 +/- 0.062 | 0.697 +/- 0.061 | +0.145 | CV F1 increase of at least 0.010; a larger point-estimate change, but not proof of meaningful generalization improvement.
+Random Forest | {"classifier__max_depth": null, "classifier__min_samples_leaf": 1, "classifier__n_estimators": 100} | 0.795 +/- 0.052 | 0.790 +/- 0.046 | +0.005 | 0.897 +/- 0.033 | 0.893 +/- 0.037 | +0.005 | Marginal CV F1 increase (<0.010 absolute); not evidence of meaningful generalization improvement.
+
+Interpretation of changes: a positive delta means the selected candidate's mean CV score is higher than the baseline mean on the same folds. Changes under 0.010 absolute F1 are called marginal point-estimate changes here; this is a descriptive threshold, not a statistical significance cutoff. A larger delta is still not proof of meaningful generalization improvement.
+Important selection limitation: the best parameters were selected using these same five folds, so the best CV score can be optimistic. Confirming generalization requires a preplanned final evaluation on the untouched 61-row test set or a separate nested-CV analysis. Do not use the tuning CV score as an unbiased final estimate.
+Fold sizes (training rows / validation rows): fold 1: fit 193, validate 49; fold 2: fit 193, validate 49; fold 3: fit 194, validate 48; fold 4: fit 194, validate 48; fold 5: fit 194, validate 48.
+
+Validation checks:
+  Only the existing 242-row training partition was passed to GridSearchCV: PASS.
+  Original 61-row test set remained reserved and was not passed to fitting or scoring: PASS.
+  Five-fold StratifiedKFold with shuffle=True and random_state=42: PASS.
+  Imputers, scaler, and encoder fit independently inside each fold via Pipeline: PASS.
+  All three models have best F1 and corresponding ROC-AUC from five folds: PASS.
+  F1 selected primary; ROC-AUC used for secondary comparison/ties: PASS.
+  GridSearchCV refit disabled; no full-training refit or model artifacts written: PASS.
+  Dataset, existing model bundles, and previous reports unchanged: PASS.
+
+Results CSV: reports/hyperparameter_tuning_results.csv
+Summary: reports/hyperparameter_tuning_summary.txt

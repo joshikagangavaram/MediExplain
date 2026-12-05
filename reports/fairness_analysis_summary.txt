@@ -1,0 +1,54 @@
+MediExplain - Stage 7.4: Fairness and Subgroup Performance Analysis
+====================================================================
+Dataset: data/heart_disease.csv
+Sex code verification: UCI Heart Disease dataset documentation specifies sex=0 as female and sex=1 as male (see UCI variable information: https://archive.ics.uci.edu/dataset/45/heart+disease).
+The dataset's sex variable is included as a model feature, matching the existing baseline preprocessing; subgrouping below uses the raw documented codes.
+Original dataset shape: 303 rows x 14 columns.
+Target definition unchanged: num=0 maps to class 0; num=1-4 maps to class 1.
+
+Methodology:
+  Recreated the existing 80:20 stratified split with random_state=42; only the 242-row training partition was selected for OOF analysis.
+  Used StratifiedKFold(n_splits=5, shuffle=True, random_state=42). Each training record received exactly one out-of-fold prediction.
+  A fresh Pipeline(build_preprocessor(), cloned saved baseline Logistic Regression) was fitted on each fold's fit rows. Each fold's validation rows were only predicted, never used to fit its imputer, scaler, encoder, or classifier.
+  The saved bundle supplied the existing baseline Logistic Regression configuration only; it was not fitted, overwritten, or used to generate these OOF predictions.
+  The original 61-row test partition was retained as row IDs for exclusion checks only; its features, labels, predictions, and metrics were not used in this analysis.
+  Metrics use class 1 as positive. FPR=FP/(FP+TN); positive prediction rate=predicted positives/group records.
+
+Out-of-fold subgroup results:
+  Female (sex=0): n=77; actual positive=18; actual negative=59; predicted positive=13.
+    Accuracy=0.909; precision=0.923; recall/TPR=0.667; FPR=0.017; F1=0.774; positive prediction rate=0.169.
+    Confusion matrix [[TN, FP], [FN, TP]] = [[58, 1], [6, 12]].
+  Male (sex=1): n=165; actual positive=93; actual negative=72; predicted positive=87.
+    Accuracy=0.818; precision=0.862; recall/TPR=0.806; FPR=0.167; F1=0.833; positive prediction rate=0.527.
+    Confusion matrix [[TN, FP], [FN, TP]] = [[60, 12], [18, 75]].
+
+Absolute differences between documented groups:
+  Absolute accuracy difference: 0.091.
+  Absolute precision difference: 0.061.
+  Absolute recall tpr difference: 0.140.
+  Absolute false positive rate difference: 0.150.
+  Absolute f1 score difference: 0.059.
+  Absolute positive prediction rate difference: 0.358.
+These differences describe this training-partition OOF sample; they are not pass/fail fairness thresholds.
+
+Small-support warnings (descriptive threshold: fewer than 30 records in the relevant denominator; not a fairness rule):
+Female: recall/TPR has only 18 actual positive records (<30).
+Female: precision has only 13 predicted positive records (<30).
+
+Interpretation and limitations:
+  Fairness cannot be declared from these metrics alone. It depends on context, the chosen fairness definition, data quality, measurement choices, and intended use.
+  Subgroup rates may be unstable when the number of positive, negative, or predicted-positive cases is small. No confidence intervals or significance tests are estimated here.
+  The model uses sex as an input feature; this is a descriptive analysis of its behavior, not a causal analysis or an explanation of biological differences.
+  These are internal OOF estimates on one small dataset, not external or clinical validation. The system is not clinically validated and is not a diagnostic tool.
+
+Validation checks:
+  Only 242-row training-partition OOF predictions used for subgroup metrics: PASS.
+  Five stratified folds; every training record predicted once out of fold: PASS.
+  No fold validation record used to fit its preprocessing or classifier: PASS (pipeline and scaler fit-row counts checked).
+  Original 61-row test partition excluded from model fitting and subgroup metrics: PASS.
+  OOF predictions reproduced by a second run with the same splits and seed: PASS.
+  Dataset, original split reports, saved model bundles, prior SHAP/LIME reports and prior results unchanged: PASS.
+
+Results CSV: reports/fairness_analysis_results.csv
+Metric visualization: reports/figures/fairness_subgroup_metrics.png
+Confusion matrix visualization: reports/figures/fairness_confusion_matrices.png
