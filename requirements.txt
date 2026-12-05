@@ -1,0 +1,15 @@
+# Exact versions installed and used in the current Python 3.14.5 environment.
+# Pins support reproducible installs; update only after compatibility checks.
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+matplotlib==3.11.2
+seaborn==0.13.2
+scikit-learn==1.9.1
+jupyter==1.1.1
+shap==0.54.1
+lime==0.2.0.1
+streamlit==1.68.0
+plotly==7.2.0
+ucimlrepo==0.0.7
+joblib==1.6.0

@@ -1,0 +1,45 @@
+# Python environments
+.venv/
+venv/
+env/
+
+# Python cache and compiled files
+**/__pycache__/
+*.py[cod]
+
+# Jupyter checkpoints
+**/.ipynb_checkpoints/
+
+# Local secrets and environment configuration
+.env
+.env.*
+
+# Logs, coverage, test/type/lint caches
+*.log
+.coverage
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Temporary, editor, and OS files
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# Generated model artifacts (keep source scripts, not fitted binaries)
+models/*.pkl
+models/*.joblib
+models/*.pickle
+models/*.onnx
+
+# Generated reports not intended for version control
+reports/generated/

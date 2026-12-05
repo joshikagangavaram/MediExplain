@@ -1,0 +1,53 @@
+MediExplain - Stage 5: Model Training and Comparison
+=========================================================
+Dataset: data/heart_disease.csv
+Original source shape: 303 rows x 14 columns
+Target: binary target derived from num (0 -> absence; values 1-4 -> presence).
+Target columns were excluded from model inputs.
+Raw feature columns: 13; transformed feature columns: 28
+Training data: 242 rows; test data: 61 rows.
+Training class counts: 0=131, 1=111
+Test class counts: 0=33, 1=28
+
+Baseline model settings (fixed in advance; no tuning performed):
+  Logistic Regression: max_iter=1000, solver=lbfgs, random_state=42.
+  Decision Tree: criterion=gini, max_depth=None, min_samples_split=2, min_samples_leaf=1, random_state=42.
+  Random Forest: n_estimators=200, criterion=gini, max_depth=None, min_samples_split=2, min_samples_leaf=1, random_state=42, n_jobs=-1.
+
+Comparison table (positive class = 1):
+              model accuracy precision recall f1_score roc_auc  tn  fp  fn  tp
+Logistic Regression    0.885     0.839  0.929    0.881   0.966  28   5   2  26
+      Decision Tree    0.738     0.676  0.821    0.742   0.744  22  11   5  23
+      Random Forest    0.852     0.806  0.893    0.847   0.943  27   6   3  25
+
+Confusion matrix convention: [[TN, FP], [FN, TP]] (rows=true class; columns=predicted class).
+  Logistic Regression: [[28, 5], [2, 26]]
+  Decision Tree: [[22, 11], [5, 23]]
+  Random Forest: [[27, 6], [3, 25]]
+
+Metric guide:
+  Accuracy: fraction of all test examples classified correctly.
+  Precision: of cases predicted positive, fraction that were truly positive.
+  Recall: of true positive cases, fraction the model found; low recall means more missed positive cases.
+  F1-score: harmonic balance of precision and recall.
+  ROC-AUC: how well positive scores rank positive cases above negative cases across thresholds; 0.5 is roughly chance ranking and 1.0 is perfect ranking.
+
+Selection rule: highest recall first, with F1-score and ROC-AUC as tie-breakers. Accuracy alone was not used to choose a model.
+Best baseline under that rule: Logistic Regression (recall=0.929, F1=0.881, ROC-AUC=0.966, accuracy=0.885).
+This is a small holdout comparison for a research prototype, not clinical validation or a diagnostic tool.
+
+Leakage and validation checks:
+  Preprocessing reused from src/preprocessing.py; fitted only on the training split: PASS.
+  Models fitted only on transformed training data; test data used only for evaluation: PASS.
+  Original num and binary target excluded from all model inputs: PASS.
+  Test set not used for hyperparameter tuning: PASS (fixed baseline settings).
+  All three models trained and calculated metrics: PASS.
+  Saved model bundles loaded and reproduced held-out predictions: PASS.
+  Accuracy, precision, recall, F1, ROC-AUC, and confusion matrices independently checked: PASS.
+  Original CSV SHA-256 unchanged: PASS.
+
+Comparison CSV: reports/model_comparison.csv
+Saved model bundles (each includes its fitted training-only preprocessor):
+  Logistic Regression: models/logistic_regression.joblib
+  Decision Tree: models/decision_tree_classifier.joblib
+  Random Forest: models/random_forest_classifier.joblib

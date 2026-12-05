@@ -1,0 +1,62 @@
+MediExplain - Leakage-safe preprocessing summary
+====================================================
+Source CSV: data/heart_disease.csv
+Original dataset shape: 303 rows x 14 columns
+Original target column: num (kept out of the input feature matrix)
+Binary target mapping: num == 0 -> 0 (absence); num in 1,2,3,4 -> 1 (presence)
+Binary class distribution (full dataset):
+  class 0: 164 (54.1%)
+  class 1: 139 (45.9%)
+
+Train split: 242 rows x 13 raw input features; target rows: 242
+Test split:  61 rows x 13 raw input features; target rows: 61
+Transformed train dimensions: 242 rows x 28 features
+Transformed test dimensions:  61 rows x 28 features
+
+Numerical features (median imputation, then StandardScaler):
+  age, trestbps, chol, thalach, oldpeak
+Categorical features (most-frequent imputation, then OneHotEncoder):
+  sex, cp, fbs, restecg, exang, slope, ca, thal
+Unknown categories: ignored safely by OneHotEncoder(handle_unknown='ignore').
+Missing values in source: ca=4, thal=2
+Missing-value handling: numeric columns use the training-set median; categorical columns use the training-set most frequent value.
+Fit boundary: imputers, scaler, and encoder were fit only on X_train; X_test was transformed without fitting.
+
+Validation checks:
+  Target excluded from raw and transformed inputs: PASS ('num' absent from X and transformed feature names)
+  Binary target contains only 0/1: PASS ([0, 1])
+  No missing/non-finite values after train and test transformation: PASS
+  Reproducible 80/20 stratified split (random_state=42): PASS
+  Original CSV unchanged (SHA-256 before/after): PASS
+
+Transformed feature names:
+  numeric__age
+  numeric__trestbps
+  numeric__chol
+  numeric__thalach
+  numeric__oldpeak
+  categorical__sex_0.0
+  categorical__sex_1.0
+  categorical__cp_1.0
+  categorical__cp_2.0
+  categorical__cp_3.0
+  categorical__cp_4.0
+  categorical__fbs_0.0
+  categorical__fbs_1.0
+  categorical__restecg_0.0
+  categorical__restecg_1.0
+  categorical__restecg_2.0
+  categorical__exang_0.0
+  categorical__exang_1.0
+  categorical__slope_1.0
+  categorical__slope_2.0
+  categorical__slope_3.0
+  categorical__ca_0.0
+  categorical__ca_1.0
+  categorical__ca_2.0
+  categorical__ca_3.0
+  categorical__thal_3.0
+  categorical__thal_6.0
+  categorical__thal_7.0
+
+No machine learning model was trained. This script only prepares and validates the feature matrices and target split.

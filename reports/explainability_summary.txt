@@ -1,0 +1,84 @@
+MediExplain - Stage 6: Explainable AI summary
+===============================================
+Primary saved model: Logistic Regression (models\logistic_regression.joblib)
+The saved bundle was loaded and inspected; it contains a fitted ColumnTransformer, a fitted LogisticRegression model, raw feature lists, target mapping, and random seed.
+Model class order: [np.int64(0), np.int64(1)]; positive class explained: 1.
+No model was retrained, no preprocessing was fitted again, and no model tuning was performed.
+Recreated holdout split for explanations: 242 training rows and 61 test rows (stratified, random_state=42).
+The saved fitted transformer returned 28 features; SHAP uses its transformed feature names and LIME uses readable raw-feature names.
+
+SHAP global importance (mean absolute contribution, class-1 log-odds scale):
+  Major vessels on fluoroscopy: 0 vessels: 0.7442
+  Chest pain type: Asymptomatic: 0.5035
+  Thal test result: Reversible defect: 0.3796
+  Maximum heart rate: 0.3160
+  Peak exercise ST slope: Flat: 0.3012
+  Sex: Female: 0.2998
+  Sex: Male: 0.2953
+  Thal test result: Normal: 0.2675
+  ST depression (oldpeak): 0.2566
+  Chest pain type: Non-anginal pain: 0.2553
+  Resting blood pressure (mm Hg): 0.2412
+  Peak exercise ST slope: Upsloping: 0.2190
+  Major vessels on fluoroscopy: 2 vessels: 0.1491
+  Cholesterol (mg/dl): 0.1303
+  Major vessels on fluoroscopy: 1 vessel: 0.1225
+SHAP summary beeswarm: each dot is one held-out example; color indicates a low-to-high transformed feature value, and horizontal position shows contribution direction and size.
+SHAP sign: positive values raise the model's class-1 log-odds; negative values lower them (toward class 0). These are contributions to the model score, not probability-point changes.
+For one-hot categorical fields, SHAP reports each transformed category indicator separately using names from the fitted transformer.
+
+SHAP local examples:
+  Correct Positive (CSV data index 168, actual=1, predicted=1, P(class 1)=0.722):
+    Largest pushes toward class 1: Chest pain type: Asymptomatic (+0.618); Thal test result: Reversible defect (+0.516); Thal test result: Normal (+0.324)
+    Largest pushes toward class 0: Major vessels on fluoroscopy: 0 vessels (-0.644); Peak exercise ST slope: Flat (-0.272); Peak exercise ST slope: Upsloping (-0.229)
+    Plot: reports\figures\shap_local_correct_positive_row_168.png
+  Correct Negative (CSV data index 219, actual=0, predicted=0, P(class 1)=0.209):
+    Largest pushes toward class 1: Chest pain type: Asymptomatic (+0.618); Sex: Female (+0.203); Sex: Male (+0.200)
+    Largest pushes toward class 0: Major vessels on fluoroscopy: 0 vessels (-0.644); Maximum heart rate (-0.498); Thal test result: Reversible defect (-0.303)
+    Plot: reports\figures\shap_local_correct_negative_row_219.png
+  Incorrect (CSV data index 271, actual=0, predicted=1, P(class 1)=0.601):
+    Largest pushes toward class 1: Chest pain type: Asymptomatic (+0.618); Resting blood pressure (mm Hg) (+0.547); Thal test result: Normal (+0.324)
+    Largest pushes toward class 0: Major vessels on fluoroscopy: 0 vessels (-0.644); Thal test result: Reversible defect (-0.303); Thal test result: Fixed defect (-0.280)
+    Plot: reports\figures\shap_local_incorrect_row_271.png
+
+LIME local examples:
+For each row, LIME shows a local surrogate explanation for the model's predicted class. A positive LIME weight supports that selected class; a negative weight opposes it.
+  Correct Positive (CSV data index 168, actual=1, predicted=1, P(class 1)=0.722):
+    LIME contributions supporting predicted class 1: Sex=Male (+0.225); Chest pain type=Asymptomatic (+0.223); Thal test result=Reversible defect (+0.221)
+    LIME contributions opposing predicted class 1: Major vessels on fluoroscopy=0 vessels (-0.329); Peak exercise ST slope=Upsloping (-0.153); ST depression (oldpeak) <= 0.00 (-0.054)
+    LIME local surrogate R-squared: 0.833; plot: reports\figures\lime_correct_positive_row_168.png
+  Correct Negative (CSV data index 219, actual=0, predicted=0, P(class 1)=0.209):
+    LIME contributions supporting predicted class 0: Major vessels on fluoroscopy=0 vessels (+0.339); Thal test result=Normal (+0.210); Peak exercise ST slope=Upsloping (+0.156)
+    LIME contributions opposing predicted class 0: Chest pain type=Asymptomatic (-0.229); Sex=Male (-0.225); Resting ECG result=Probable/definite LV hypertrophy (-0.060)
+    LIME local surrogate R-squared: 0.815; plot: reports\figures\lime_correct_negative_row_219.png
+  Incorrect (CSV data index 271, actual=0, predicted=1, P(class 1)=0.601):
+    LIME contributions supporting predicted class 1: Chest pain type=Asymptomatic (+0.226); Sex=Male (+0.223); Resting blood pressure (mm Hg) > 140.00 (+0.122)
+    LIME contributions opposing predicted class 1: Major vessels on fluoroscopy=0 vessels (-0.332); Peak exercise ST slope=Upsloping (-0.152); Exercise-induced angina=No exercise-induced angina (-0.089)
+    LIME local surrogate R-squared: 0.710; plot: reports\figures\lime_incorrect_row_271.png
+
+SHAP and LIME: SHAP assigns additive feature contributions relative to a background dataset and, here, explains the Logistic Regression class-1 log-odds. LIME perturbs interpretable raw features around one row and fits a simple local surrogate; it can vary with neighborhood settings and is an approximation.
+SHAP background: 100 rows (or all available rows if fewer) from the reconstructed training split, sampled with random_state=42. Interventional feature perturbation treats transformed inputs independently; one-hot features and correlated measurements can make the individual attributions sensitive to this assumption.
+Limitations: only 61 held-out examples are available; LIME explanations are local approximations, while SHAP values depend on the selected background and feature-dependence assumption. A contribution describes how this saved model uses its inputs, not medical causation, a person's health status, or a diagnosis.
+
+Validation checks:
+  Saved Logistic Regression bundle loaded and structure validated: PASS.
+  Re-loading the saved bundle reproduced all held-out predictions: PASS.
+  Existing fitted preprocessing reused without refitting: PASS.
+  SHAP values add to the class-1 decision margin (positive-class check): PASS
+    maximum additivity difference: 1.33e-15
+  LIME callback returns probabilities ordered [class 0, class 1], within [0,1], summing to 1: PASS (checked 3 local examples plus a 5-row callback sample).
+  Explanations use the saved model; no .fit call, retraining, or tuning performed: PASS.
+  No target columns included in model inputs: PASS.
+  Source dataset SHA-256 unchanged: PASS.
+  Earlier EDA/model/preprocessing reports unchanged: PASS (11 files checked).
+
+Summary file: reports\explainability_summary.txt
+Generated plots:
+  reports\figures\shap_global_feature_importance.png
+  reports\figures\shap_summary_beeswarm.png
+  reports\figures\lime_correct_negative_row_219.png
+  reports\figures\lime_correct_positive_row_168.png
+  reports\figures\lime_incorrect_row_271.png
+  reports\figures\shap_local_correct_negative_row_219.png
+  reports\figures\shap_local_correct_positive_row_168.png
+  reports\figures\shap_local_incorrect_row_271.png
