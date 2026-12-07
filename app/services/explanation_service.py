@@ -6,7 +6,6 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-import shap
 from lime.lime_tabular import LimeTabularExplainer
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import train_test_split
@@ -73,6 +72,8 @@ class ExplanationService:
             feature_names = list(self.preprocessor.get_feature_names_out())
             if transformed_train.shape[1] != len(feature_names):
                 raise ValueError("fitted transform output and transformed feature names disagree")
+            import shap
+
             background = shap.sample(
                 transformed_train,
                 min(BACKGROUND_SIZE, transformed_train.shape[0]),

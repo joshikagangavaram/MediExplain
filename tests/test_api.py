@@ -77,6 +77,21 @@ def test_health_reports_model_loaded_after_startup(client: TestClient) -> None:
     assert response.json()["model_loaded"] is True
 
 
+def test_prediction_preflight_allows_local_frontend_origin(client: TestClient) -> None:
+    response = client.options(
+        "/predict",
+        headers={
+            "Origin": "http://127.0.0.1:5173",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://127.0.0.1:5173"
+    assert "POST" in response.headers["access-control-allow-methods"]
+
+
 def test_metadata_describes_the_final_model_and_inputs(client: TestClient) -> None:
     response = client.get("/metadata")
 

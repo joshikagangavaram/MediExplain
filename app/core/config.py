@@ -1,5 +1,15 @@
 ﻿"""Portable paths and shared dataset metadata for the API."""
 from pathlib import Path
+import os
+
+MEDIEXPLAIN_CORS_ORIGINS = tuple(
+    origin.strip()
+    for origin in os.getenv(
+        "MEDIEXPLAIN_CORS_ORIGINS",
+        "http://127.0.0.1:5173,http://localhost:5173",
+    ).split(",")
+    if origin.strip()
+)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 FINAL_MODEL_BUNDLE_PATH = (
